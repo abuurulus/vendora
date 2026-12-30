@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	# Live order updates are a stream, so they must not wait for compression.
+	@pages not path /api/live/*
+	encode @pages zstd gzip
+	reverse_proxy shop:3000
+}

@@ -1,0 +1,1 @@
+export const STOCK_REASON: Record<string, string> = { ORDER: "Online order", POS: "Counter sale", CANCEL: "Order cancelled", RETURN: "Returned", RESTOCK: "New stock", CORRECTION: "Correction", DAMAGE: "Damaged or lost" }

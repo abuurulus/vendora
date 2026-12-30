@@ -1,0 +1,25 @@
+# The shop behind Caddy, which gets and renews the HTTPS certificate by itself.
+# Put DOMAIN=shop.example.com and APP_URL=https://shop.example.com in .env, then: docker compose up -d --build
+services:
+  shop:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/app/storage/vendora.db
+      UPLOAD_DIR: /app/storage/uploads
+    volumes:
+      - storage:/app/storage
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [shop]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  storage:
+  certificates:

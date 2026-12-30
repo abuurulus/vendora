@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* Bengali loads only when a page contains Bengali text. The taka sign has its own 2 KB file because every price needs it. */
+@font-face { font-family: "Anek Bengali"; src: url("./fonts/anek-bengali.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; unicode-range: U+0964-0965, U+0980-09F2, U+09F4-09FE, U+200C-200D, U+25CC; }
+@font-face { font-family: "Anek Bengali"; src: url("./fonts/anek-taka.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; unicode-range: U+09F3; }
+
+@theme {
+  --font-sans: var(--font-latin), "Anek Bengali", Arial, sans-serif;
+  --color-ink: #000;
+  --color-text: #2b2b2b;
+  --color-muted: #5f6163;
+  --color-line: #d9dbdc;
+  --color-edge: #85888a;
+  --color-panel: #f3f4f4;
+  --color-link: #0a52b0;
+  --color-good: #13703f;
+  --color-warn: #8a5200;
+  --color-bad: #b91c1c;
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --radius-control: 4px;
+}
+
+@layer base {
+  html { color: var(--color-text); background: #fff; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  body { font-size: 1rem; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; }
+  h1, h2, h3, .cond { font-stretch: 82%; color: var(--color-ink); text-wrap: balance; }
+  h1 { font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem); line-height: 1.05; font-weight: 750; }
+  h2 { font-size: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem); line-height: 1.12; font-weight: 700; }
+  h3 { font-size: 1.125rem; line-height: 1.25; font-weight: 700; }
+  p { text-wrap: pretty; }
+  /* A wide table scrolls inside its own column and never widens the page. */
+  :where(.grid) > * { min-width: 0; }
+  button, summary, label:has(input[type="checkbox"], input[type="radio"]), select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-link); outline-offset: 2px; }
+  ::selection { background: var(--brand); color: var(--on-brand); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+}
+
+@layer components {
+  .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+  .link { color: var(--color-link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .link:hover { text-decoration-thickness: 2px; }
+  .nums { font-variant-numeric: tabular-nums; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.35rem 1.15rem; border: 1px solid transparent; border-radius: var(--radius-control); font-weight: 650; line-height: 1.15; text-align: center; white-space: nowrap; transition: background-color 0.12s, transform 0.08s; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-primary { background: #000; color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #333; }
+  .btn-buy { background: var(--brand); color: var(--on-brand); border-color: #000; }
+  .btn-buy:hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 86%, #000); }
+  .btn-line { background: #fff; color: #000; border-color: #000; }
+  .btn-line:hover:not(:disabled) { background: var(--color-panel); }
+  .btn-bad { background: #fff; color: var(--color-bad); border-color: var(--color-bad); }
+  .btn-bad:hover:not(:disabled) { background: #fdf1f1; }
+  .btn-sm { min-height: 2.125rem; padding: 0.2rem 0.75rem; font-size: 0.9375rem; }
+
+  .input { width: 100%; min-height: 2.75rem; padding: 0.45rem 0.75rem; border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: #fff; color: #000; }
+  .input:hover { border-color: #000; }
+  .input:focus-visible { outline: 2px solid #000; outline-offset: 0; border-color: #000; }
+  .input[aria-invalid="true"] { border-color: var(--color-bad); outline-color: var(--color-bad); }
+  .input::placeholder { color: #767879; }
+  textarea.input { min-height: 6rem; line-height: 1.45; }
+  select.input { appearance: none; padding-right: 2.25rem; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.8rem center; }
+  input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; accent-color: #000; flex: none; }
+  .label { display: block; margin-bottom: 0.3rem; font-weight: 600; color: #000; }
+  .hint { margin-top: 0.25rem; font-size: 0.875rem; color: var(--color-muted); }
+  .error { margin-top: 0.25rem; font-size: 0.9375rem; font-weight: 600; color: var(--color-bad); }
+
+  .table { width: 100%; border-collapse: collapse; font-stretch: 92%; }
+  .table th { text-align: left; font-weight: 650; color: #000; padding: 0.5rem 0.75rem; border-bottom: 2px solid #000; vertical-align: bottom; white-space: nowrap; }
+  .table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+  .table :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .table :is(th, td):first-child { padding-left: 0; }
+  .table :is(th, td):last-child { padding-right: 0; }
+  /* Lists scroll sideways on small screens, so order numbers and dates stay on one line. */
+  @media (max-width: 64rem) {
+    .list td { white-space: nowrap; }
+    .list td.long { white-space: normal; min-width: 16rem; }
+  }
+
+  /* Keeps hidden labels inside wide tables from stretching the whole page on phones. */
+  .overflow-x-auto { position: relative; }
+
+  .photo { background: var(--color-panel); }
+  .photo img { mix-blend-mode: multiply; }
+  .notice { padding: 0.75rem 1rem; border: 1px solid var(--color-line); border-left: 6px solid #000; background: #fff; }
+  .notice-good { border-left-color: var(--color-good); }
+  .notice-warn { border-left-color: var(--brand); }
+  .notice-bad { border-left-color: var(--color-bad); }
+
+  dialog.sheet { margin: auto; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; border: 2px solid #000; background: #fff; color: inherit; overflow: auto; text-align: left; white-space: normal; }
+  dialog.sheet::backdrop { background: rgb(0 0 0 / 0.55); }
+
+  /* The parts cabinet on the home page: a dark frame full of labelled drawers that slide out when you reach for one. */
+  .cabinet { display: grid; gap: 6px; padding: 6px; background: #1c1c1c; }
+  .drawer { display: flex; flex-direction: column; background: #eceeee; border-bottom: 5px solid #cfd2d3; transition: transform 0.16s ease-out, border-bottom-width 0.16s ease-out; }
+  .drawer:hover, .drawer:focus-visible { transform: translateY(-5px); border-bottom-width: 10px; z-index: 1; }
+  .drawer-plate { margin: 0 0.6rem 0.6rem; padding: 0.35rem 0.6rem 0.4rem; background: #fff; border: 1px solid #000; }
+  .drawer-pull { width: 3.25rem; height: 0.5rem; margin: 0 auto; background: #1c1c1c; border-radius: 0 0 4px 4px; }
+
+  .prose > * + * { margin-top: 0.9rem; }
+  .prose h2 { margin-top: 1.75rem; }
+  .prose ul { list-style: square; padding-left: 1.2rem; }
+  .prose li + li { margin-top: 0.3rem; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { font-size: 11pt; }
+}

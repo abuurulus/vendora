@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+*.log
+
+# Secrets and local data never belong in git
+.env
+.env.*
+!.env.example
+storage/
+*.db
+*.db-journal
+*.pem
+
+.DS_Store
+.vercel
+.claude
+.vscode
