@@ -17,7 +17,7 @@ export const SETTINGS = {
     facebook: text(), instagram: text(), youtube: text(), invoiceNote: text(),
   }),
   checkout: z.object({
-    guestCheckout: flag(true), minOrder: whole(0), codEnabled: flag(true), codMaxOrder: whole(3_000_000),
+    guestCheckout: flag(false), minOrder: whole(0), codEnabled: flag(true), codMaxOrder: whole(3_000_000),
     manualEnabled: flag(false), manualInstructions: text(), unpaidMinutes: whole(60, 10080), walletEnabled: flag(true),
   }),
   tax: z.object({ enabled: flag(false), rateBps: whole(0, 10000), inclusive: flag(true) }),

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { findProducts, posSale } from "@/app/admin/order-actions"
-import { Photo } from "@/components/product-card"
+import { Photo } from "@/components/photo"
 import { QtyInput } from "@/components/shop"
 import { cx, money, toMinor } from "@/lib/format"
 import { unitPrice } from "@/lib/pricing"

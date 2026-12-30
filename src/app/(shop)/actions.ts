@@ -6,7 +6,7 @@ import { DISTRICTS, RETURN_REASONS } from "@/lib/constants"
 import { zEmail, zEmailOptional, zFlag, zOptional, zPhone, zText, zWhole } from "@/lib/fields"
 import { normalizePhone } from "@/lib/format"
 import { action, publicAction } from "@/server/action"
-import { ensureCart, getCart, readCart, setCartItem } from "@/server/cart"
+import { addKitToCart, ensureCart, getCart, readCart, setCartItem } from "@/server/cart"
 import { randomToken } from "@/server/crypto"
 import { db } from "@/server/db"
 import { UserError } from "@/server/errors"
@@ -23,6 +23,12 @@ const limitByIp = async (what: string, max: number, seconds: number) => rateLimi
 
 export const addToCart = publicAction(z.object({ productId: id, variantId: z.string().max(60).default(""), qty: zWhole(1, 9999).default(1) }), async ({ productId, variantId, qty }) => {
   await setCartItem(await ensureCart(), productId, variantId, qty, "add")
+})
+
+export const addKit = publicAction(z.object({ bannerId: id }), async ({ bannerId }) => {
+  const banner = await db.banner.findFirst({ where: { id: bannerId, placement: "HOME_KIT", isActive: true } })
+  if (!banner) throw new UserError("This parts list is no longer available.")
+  await addKitToCart(await ensureCart(), banner.products)
 })
 
 export const setCartQty = publicAction(z.object({ productId: id, variantId: z.string().max(60), qty: zWhole(0, 9999) }), async ({ productId, variantId, qty }) => {

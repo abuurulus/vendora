@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { ActionButton, ActionForm, Field, Submit } from "@/components/form"
-import { Photo, ProductGrid } from "@/components/product-card"
+import { Photo } from "@/components/photo"
+import { ProductGrid } from "@/components/product-card"
 import { CartQty } from "@/components/shop"
 import { Empty } from "@/components/ui"
 import { money } from "@/lib/format"
@@ -68,7 +69,7 @@ export default async function CartPage() {
           {sellers.size > 1 && <p className="mt-4 border-t border-line pt-4 text-[0.9375rem]">Your order will arrive in {sellers.size} parcels, because the items come from different sellers. You pay for delivery once.</p>}
           {cart.blocked || tooSmall
             ? <p className="notice notice-warn mt-5">{cart.blocked ? "Fix the items marked in red to continue." : `The smallest order is ${money(checkout.minOrder)}.`}</p>
-            : <Link href="/checkout" className="btn btn-buy mt-5 w-full">Go to checkout</Link>}
+            : <Link href="/checkout" className="btn btn-buy btn-lg mt-5 w-full">Go to checkout</Link>}
         </aside>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Photo } from "@/components/product-card"
+import { Photo } from "@/components/photo"
 import { Empty } from "@/components/ui"
 import { day } from "@/lib/format"
 import { db } from "@/server/db"

@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { code128, SYMBOLS } from "@/lib/barcode"
 import { parseCsv, toCsv } from "@/lib/csv"
+import { parseKit } from "@/lib/kit"
 import { orderAmounts } from "@/lib/pricing"
 import { can } from "@/server/auth"
+import { addKitToCart } from "@/server/cart"
 import { listProducts } from "@/server/catalog"
 import { db } from "@/server/db"
 import { moveShipment, placeOrder } from "@/server/orders"
@@ -29,6 +31,25 @@ describe("lists in the shop", () => {
     const order = async (sort?: string) => (await listProducts({ q: word, sort })).items.map((p) => p.name.split(" ")[1])
     expect(await order()).toEqual(["chosen", "sold", "plain"])
     expect((await order("popular"))[0]).toBe("sold")
+  })
+})
+
+describe("the parts list on the home page", () => {
+  it("reads code, number and place in the photo", () => {
+    expect(parseKit("HCSR04 x2 @15,36\n\n  L298N \r\nJUMP-65 @150,66\nnot a code")).toMatchObject([
+      { sku: "HCSR04", qty: 2, spot: { x: 15, y: 36 } }, { sku: "L298N", qty: 1, spot: null }, { sku: "JUMP-65", qty: 1, spot: { x: 100, y: 66 } }, { sku: null, line: "not a code" },
+    ])
+  })
+  it("adds the right number of every part, and names what is short", async () => {
+    const [wheel, board, rare, options] = [await makeProduct({ stock: 9 }), await makeProduct({ stock: 5 }), await makeProduct({ stock: 1 }), await makeProduct({ variants: [4, 4] })]
+    const cartId = await makeCart([{ productId: board.id, qty: 1 }])
+    const inCart = async () => Object.fromEntries((await db.cartItem.findMany({ where: { cartId } })).map((i) => [i.productId, i.qty]))
+    await addKitToCart(cartId, `${wheel.sku} x4\n${board.sku}\n${options.sku}\n${rare.sku} x2\nGONE-1 x3`)
+    expect(await inCart()).toEqual({ [wheel.id]: 4, [board.id]: 2 })
+    await addKitToCart(cartId, rare.sku)
+    await expect(addKitToCart(cartId, `${rare.sku}\n${board.sku}`)).rejects.toThrow(`not enough stock of ${rare.name}. The other parts are in your cart`)
+    expect(await inCart()).toEqual({ [wheel.id]: 4, [board.id]: 3, [rare.id]: 1 })
+    await expect(addKitToCart(cartId, "GONE-1")).rejects.toThrow("not enough stock of these parts")
   })
 })
 

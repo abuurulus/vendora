@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { Filters, Head, List } from "@/components/admin"
-import { Photo } from "@/components/product-card"
+import { Photo } from "@/components/photo"
 import { StockDialog } from "@/components/stock-dialog"
 import { Status } from "@/components/ui"
 import { count, money } from "@/lib/format"

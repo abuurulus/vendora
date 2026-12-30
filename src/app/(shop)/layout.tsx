@@ -1,5 +1,7 @@
 import Link from "next/link"
 import { cookies } from "next/headers"
+import { Heart, ShoppingCart, User } from "lucide-react"
+import { CartDrawer, Menu } from "@/components/drawers"
 import { ActionButton, ActionForm, Field, Submit } from "@/components/form"
 import { SearchBox } from "@/components/shop"
 import { showPhone } from "@/lib/format"
@@ -10,10 +12,13 @@ import { db } from "@/server/db"
 import { getSettings } from "@/server/settings"
 import { dismissAnnouncement, subscribe } from "./actions"
 
+const LINKS = [{ href: "/deals", label: "Offers" }, { href: "/bulk", label: "Bulk prices" }, { href: "/blog", label: "Guides" }, { href: "/track", label: "Track an order" }, { href: "/contact", label: "Contact us" }]
+
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const [{ shop }, user, cart, categories, pages, jar] = await Promise.all([
+  const [{ shop }, user, cart, categories, pages, jar, free] = await Promise.all([
     getSettings(), currentUser(), getCart(), categoryDrawers(),
     db.page.findMany({ where: { isPublished: true, showInFooter: true }, orderBy: { position: "asc" }, select: { slug: true, title: true } }), cookies(),
+    db.shippingZone.findFirst({ where: { isActive: true, freeOver: { not: null } }, orderBy: { position: "asc" } }),
   ])
   const announcement = shop.announcement && jar.get("vendora_seen")?.value !== shop.announcement.slice(0, 60) ? shop.announcement : null
   const items = cart?.count ?? 0
@@ -28,20 +33,22 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           </div>
         </div>
       )}
-      <header className="bg-brand text-on-brand no-print">
-        <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-3.5">
-          <Link href="/" className="text-[2rem] leading-none font-extrabold tracking-tight [font-stretch:78%]">{shop.name}</Link>
-          <nav aria-label="Your account" className="ml-auto flex items-center gap-5 font-semibold md:order-3">
+      <header className="site-header no-print">
+        <div className="wrap site-bar">
+          <Link href="/" className="site-name" style={{ "--letters": shop.name.length } as React.CSSProperties}>{shop.name}</Link>
+          <Menu categories={categories} links={LINKS} />
+          <SearchBox />
+          <nav aria-label="Your account" className="site-account">
             {isStaff(user) && <Link href="/admin" className="hover:underline">Admin</Link>}
             {user?.seller?.status === "ACTIVE" && <Link href="/seller" className="hidden hover:underline sm:inline">My shop</Link>}
             {user?.role === "RIDER" && <Link href="/rider" className="hover:underline">Deliveries</Link>}
-            <Link href={user ? "/account" : "/login"} className="hover:underline">{user ? "Account" : "Sign in"}</Link>
-            <Link href="/cart" className="btn btn-primary btn-sm">Cart{items > 0 && <span className="nums rounded-xs bg-white px-1.5 text-ink"><span className="sr-only">, </span>{items}<span className="sr-only">{items === 1 ? " item" : " items"}</span></span>}</Link>
+            <Link href="/account/saved" className="flex items-center gap-1.5 py-2 hover:underline"><Heart size={20} aria-hidden /><span className="max-lg:sr-only">Saved</span></Link>
+            <Link href={user ? "/account" : "/login"} className="flex items-center gap-1.5 py-2 hover:underline"><User size={20} aria-hidden />{user ? "Account" : "Sign in"}</Link>
           </nav>
-          <div className="w-full md:order-2 md:w-auto md:max-w-xl md:grow"><SearchBox /></div>
+          <Link href="/cart" className="btn btn-primary max-md:px-3"><ShoppingCart size={20} aria-hidden /><span className="max-md:sr-only">Cart</span>{items > 0 && <span key={items} className="cart-count nums"><span className="sr-only">, </span>{items}<span className="sr-only">{items === 1 ? " item" : " items"}</span></span>}</Link>
         </div>
       </header>
-      <nav aria-label="Categories" className="border-b-2 border-ink bg-white no-print">
+      <nav aria-label="Categories" className="border-b-2 border-ink bg-white max-md:hidden no-print">
         <ul className="wrap cond flex gap-x-6 overflow-x-auto font-semibold whitespace-nowrap [scrollbar-width:none]">
           {categories.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} className="block py-2.5 hover:underline">{c.name}</Link></li>)}
           <li className="ml-auto"><Link href="/deals" className="block py-2.5 hover:underline">Offers</Link></li>
@@ -49,6 +56,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </ul>
       </nav>
       <main id="main" className="grow">{children}</main>
+      <CartDrawer cart={cart && { subtotal: cart.subtotal, discount: cart.coupon?.discount ?? 0, lines: cart.lines.map((l) => ({ id: l.id, name: l.name, slug: l.slug, image: l.image, qty: l.qty, total: l.lineTotal })) }} free={free && !cart?.coupon?.freeShipping ? { zone: free.name, over: free.freeOver! } : null} />
       <footer className="mt-20 bg-[#1c1c1c] text-[#e4e4e4] no-print [&_a:hover]:underline">
         <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-12 lg:grid-cols-[1.3fr_1fr_1fr_1.4fr]">
           <div className="max-sm:col-span-2">

@@ -1,26 +1,41 @@
 "use client"
 
 import Image from "next/image"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { useEffect, useId, useRef, useState, useTransition, ViewTransition } from "react"
 import { Search } from "lucide-react"
 import { toast } from "sonner"
 import { addToCart, setCartQty } from "@/app/(shop)/actions"
 import { cx, money } from "@/lib/format"
 import { lost } from "./form"
 
-export function useAddToCart() {
+/** Runs something that fills the cart, then opens the cart panel, or goes on to the given page. */
+export function useCartAction() {
   const [pending, start] = useTransition()
   const router = useRouter()
-  const add = (productId: string, variantId = "", qty = 1, goTo?: string) =>
+  const run = (send: () => Promise<{ ok: true } | { ok: false; error: string }>, goTo?: string) => {
+    // The button is off while it works and loses the focus. The cart panel gives it back when it closes.
+    const pressed = document.activeElement
     start(async () => {
-      const result = await addToCart({ productId, variantId, qty }).catch(lost)
-      if (!result.ok) return void toast.error(result.error)
-      if (goTo) router.push(goTo)
-      else toast.success("Added to your cart", { action: { label: "Open cart", onClick: () => router.push("/cart") } })
+      const result = await send().catch(lost)
+      if (!result.ok) toast.error(result.error)
+      else if (goTo) router.push(goTo)
+      else window.dispatchEvent(new CustomEvent("cart:added", { detail: pressed }))
       router.refresh()
     })
-  return { pending, add }
+  }
+  return { pending, run }
+}
+export function useAddToCart() {
+  const { pending, run } = useCartAction()
+  return { pending, add: (productId: string, variantId = "", qty = 1, goTo?: string) => run(() => addToCart({ productId, variantId, qty }), goTo) }
+}
+
+/** The photo in a product list. It takes its product's name when pressed, so only that photo travels to the product page. */
+export function PhotoLink({ href, id, className, children }: { href: string; id: string; className?: string; children: React.ReactNode }) {
+  const [pressed, setPressed] = useState(false)
+  return <Link href={href} tabIndex={-1} aria-hidden className={className} onPointerDown={() => setPressed(true)}><ViewTransition name={pressed ? `photo-${id}` : "auto"} share="morph" default="none"><span className="block">{children}</span></ViewTransition></Link>
 }
 
 export function AddButton({ productId, qty, label = "Add to cart", name }: { productId: string; qty: number; label?: string; name: string }) {

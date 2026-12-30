@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { DISTRICTS, PERMISSIONS, type Permission } from "@/lib/constants"
 import type { FieldDef } from "@/lib/field-def"
 import { count, day, dayTime, money, parseJson, percent, slugify } from "@/lib/format"
+import { parseKit } from "@/lib/kit"
 import type { Needs } from "./auth"
 import { db } from "./db"
 import { UserError } from "./errors"
@@ -27,6 +28,7 @@ export type Resource = {
 }
 const table = (t: unknown) => () => t as ReturnType<Resource["table"]>
 const yes = (on: boolean, text = "On", off = "Off") => <span className={on ? "font-semibold text-good" : "text-muted"}>{on ? text : off}</span>
+const PLACES = { HOME_HERO: "Big picture at the top", HOME_TILE: "Photo tile", HOME_KIT: "Parts list with two photos" }
 const withSlug = (from: string) => (data: Row) => { data.slug ||= slugify(data[from]); if (!data.slug) throw new UserError("Enter a web address using a to z and numbers.", { slug: "Use a to z and numbers" }) }
 const shown: FieldDef = { name: "isActive", label: "Show it in the shop", kind: "flag" }
 const order: FieldDef = { name: "position", label: "Position", kind: "number", required: true, hint: "Lower numbers come first." }
@@ -75,13 +77,28 @@ export const RESOURCES: Record<string, Resource> = {
     ],
   },
   banners: {
-    permission: "marketing", title: "Banners", one: "banner", intro: "The first active banner of each place is shown on the home page.", table: table(db.banner), orderBy: [{ placement: "asc" }, { position: "asc" }], name: (r) => r.title,
+    permission: "marketing", title: "Banners", one: "banner", intro: "The pictures on the home page. Several big pictures take turns. Up to three photo tiles are shown, the first one is the largest. There is room for one parts list.", table: table(db.banner), orderBy: [{ placement: "asc" }, { position: "asc" }], name: (r) => r.title,
     fields: () => [
-      { name: "title", label: "Title", kind: "text", required: true, max: 80 }, { name: "body", label: "Text", kind: "text", max: 200 }, { name: "placement", label: "Place", kind: "select", options: [{ value: "HOME_MAIN", label: "Home page, wide with a photo" }, { value: "HOME_SIDE", label: "Home page, small block beside the drawers" }] },
-      { name: "href", label: "Opens this page", kind: "text", required: true, hint: "For example /category/tools" }, { name: "cta", label: "Link text", kind: "text", max: 40 }, order, { name: "startsAt", label: "Show from", kind: "date" }, { name: "endsAt", label: "Show until", kind: "date" }, { name: "image", label: "Photo", kind: "image", nullable: true, wide: true }, shown,
+      { name: "title", label: "Title", kind: "text", required: true, max: 80 }, { name: "body", label: "Text", kind: "text", max: 200 }, { name: "placement", label: "Place", kind: "select", options: Object.entries(PLACES).map(([value, label]) => ({ value, label })) },
+      { name: "href", label: "Opens this page", kind: "text", required: true, hint: "For example /category/tools" }, { name: "cta", label: "Link text", kind: "text", max: 40 }, order, { name: "startsAt", label: "Show from", kind: "date" }, { name: "endsAt", label: "Show until", kind: "date" }, { name: "image", label: "Photo", kind: "image", nullable: true, wide: true, hint: "For the big picture: at least 2000 pixels wide, with a calm area where the text goes" },
+      { name: "align", label: "Text on the big picture", kind: "select", options: [{ value: "left", label: "On the left" }, { value: "right", label: "On the right" }] }, { name: "tone", label: "Colour of that text", kind: "select", options: [{ value: "dark", label: "Black, for a light photo" }, { value: "light", label: "White, for a dark photo" }] },
+      { name: "products", label: "Parts list: the products", kind: "textarea", rows: 6, max: 1000, wide: true, hint: "One per line: the product's code, how many, and where it is in the second photo. HCSR04 x2 @15,36 means two pieces, 15% from the left and 36% from the top." },
+      { name: "imageAfter", label: "Parts list: second photo, the finished thing", kind: "image", nullable: true, wide: true }, shown,
     ],
-    prepare: (d) => { if (!/^(\/(?!\/)|https:\/\/)/.test(d.href)) throw new UserError("Start the page address with / or https://", { href: "Start with / or https://" }) },
-    columns: [{ label: "Place", cell: (r) => (r.placement === "HOME_MAIN" ? "Wide" : "Small") }, { label: "Opens", cell: (r) => r.href }, { label: "Until", cell: (r) => (r.endsAt ? day(r.endsAt) : "No end") }, { label: "In the shop", cell: (r) => yes(r.isActive) }],
+    prepare: async (d) => {
+      if (!/^(\/(?!\/)|https:\/\/)/.test(d.href)) throw new UserError("Start the page address with / or https://", { href: "Start with / or https://" })
+      if (!d.image) throw new UserError("Add a photo.", { image: "Add a photo" })
+      if (d.placement !== "HOME_KIT") return
+      if (!d.imageAfter) throw new UserError("A parts list needs a second photo.", { imageAfter: "Add the photo of the finished thing" })
+      const lines = parseKit(d.products ?? "")
+      if (lines.length > 20) throw new UserError("A parts list has room for 20 products.", { products: "Up to 20 products" })
+      const twice = lines.find((l, i) => l.sku && lines.findIndex((m) => m.sku === l.sku) < i)
+      if (twice) throw new UserError(`${twice.sku} is in the list twice. Write the number behind it, like ${twice.sku} x2.`, { products: `${twice.sku} is there twice` })
+      const known = await db.product.findMany({ where: { sku: { in: lines.flatMap((l) => l.sku ?? []) }, variants: { none: { isActive: true } } }, select: { sku: true } })
+      const wrong = lines.find((l) => !known.some((p) => p.sku === l.sku))
+      if (wrong || !lines.length) throw new UserError(wrong ? `Check this line: ${wrong.line}. Use the code of a product without options.` : "Enter the products of the parts list.", { products: wrong ? `Check: ${wrong.line}` : "Enter at least one product" })
+    },
+    columns: [{ label: "Place", cell: (r) => PLACES[r.placement as keyof typeof PLACES] ?? r.placement }, { label: "Opens", cell: (r) => r.href }, { label: "Until", cell: (r) => (r.endsAt ? day(r.endsAt) : "No end") }, { label: "In the shop", cell: (r) => yes(r.isActive) }],
   },
   pages: {
     permission: "content", title: "Pages", one: "page", intro: "Information pages such as delivery and returns.", table: table(db.page), orderBy: { position: "asc" }, search: ["title"], name: (r) => r.title, prepare: withSlug("title"), publicUrl: (r) => `/pages/${r.slug}`,

@@ -103,7 +103,7 @@ export function CheckoutForm({ user, addresses, pickups, credit, subtotal, coupo
           {problem && <p className="error" role="alert">{problem}{answer.offline && <> <button type="button" className="link" onClick={() => setRound((n) => n + 1)}>Try again</button></>}</p>}
         </section>
       </div>
-      <aside aria-label="Your order" className="bg-panel p-6 lg:sticky lg:top-6">
+      <aside aria-label="Your order" className="bg-panel p-6 lg:sticky lg:top-[calc(var(--bar)+1.5rem)]">
         <h2 className="mb-3 text-xl">Your order</h2>
         <ul className="divide-y divide-line border-y border-line">{lines.map((l) => <li key={l.id} className="flex justify-between gap-4 py-2.5"><span><span className="text-ink">{l.name}</span><span className="nums block text-[0.9375rem] text-muted">{l.note}</span></span><span className="nums text-ink">{money(l.total)}</span></li>)}</ul>
         <dl className="nums mt-4 space-y-1.5 [&>div]:flex [&>div]:justify-between [&>div]:gap-4" aria-live="polite">

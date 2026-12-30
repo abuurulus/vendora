@@ -1,6 +1,7 @@
 import { cache } from "react"
 import type { Prisma } from "@prisma/client"
 import { discountPercent, parseJson } from "@/lib/format"
+import { parseKit } from "@/lib/kit"
 import { unitPrice } from "@/lib/pricing"
 import { db } from "./db"
 
@@ -22,7 +23,7 @@ export const liveDeal = () => {
 
 /** Options with prices of their own ignore offers and bulk prices (see unitPrice), so cards must not promise either. */
 const plainPrice = (variants: { price: number | null }[]) => variants.every((v) => v.price == null)
-const plainPriced = { variants: { none: { price: { not: null } } } } satisfies Prisma.ProductWhereInput
+export const plainPriced = { variants: { none: { price: { not: null } } } } satisfies Prisma.ProductWhereInput
 export const onOffer = (): Prisma.ProductWhereInput => ({ dealItems: { some: liveDeal().where }, ...plainPriced })
 
 const cardSelect = () => ({
@@ -55,6 +56,13 @@ export async function cards(where: Prisma.ProductWhereInput, orderBy: Prisma.Pro
 }
 /** Only what really sold, so a new shop does not claim that people order something nobody has bought. */
 export const mostOrdered = (take: number) => cards({ stock: { gt: 0 }, soldCount: { gt: 0 } }, [{ soldCount: "desc" }], take)
+
+/** The products of a parts list, in the owner's order. What is hidden or gone is left out. */
+export async function kitItems(text: string) {
+  const lines = parseKit(text)
+  const found = await cards({ sku: { in: lines.flatMap((l) => l.sku ?? []) }, variants: { none: { isActive: true } } }, [{ id: "asc" }], 20)
+  return lines.flatMap(({ sku, qty, spot }) => found.filter((p) => p.sku === sku).map((p) => ({ ...p, qty: Math.max(qty, p.minQty), spot })))
+}
 
 export const SORTS = {
   recommended: { label: "Recommended", by: [{ isFeatured: "desc" }, { soldCount: "desc" }, { id: "asc" }] },

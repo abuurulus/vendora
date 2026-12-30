@@ -46,7 +46,7 @@ export async function Listing({ base, fixed = {}, searchParams, empty }: { base:
   return (
     <div className="mt-8 grid items-start gap-x-12 gap-y-6 lg:grid-cols-[15rem_1fr]">
       <details className="group border-y border-line py-3 lg:hidden"><summary className="font-semibold text-ink">Filter{filtered && " (on)"}</summary><div className="pt-4">{filters("filters")}</div></details>
-      <aside aria-label="Filter products" className="sticky top-6 hidden lg:block">{filters()}</aside>
+      <aside aria-label="Filter products" className="sticky top-[calc(var(--bar)+1.5rem)] hidden lg:block">{filters()}</aside>
       <div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-2 border-ink pb-3">
           <p className="nums">{plural(result.total, "product")}{result.pages > 1 && `, page ${result.page} of ${result.pages}`}</p>

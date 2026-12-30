@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Crumbs items={[{ label: "Home", href: "/" }, ...(p.category.parent ? [{ label: p.category.parent.name, href: `/category/${p.category.parent.slug}` }] : []), { label: p.category.name, href: `/category/${p.category.slug}` }, { label: p.name }]} />
       <div className="mt-5 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
-        <Gallery images={p.images} name={p.name} />
+        <Gallery id={p.id} images={p.images} name={p.name} />
         <div>
           <h1>{p.name}</h1>
           <p className="mt-2 text-lg">{p.summary}</p>
@@ -53,7 +53,7 @@ export default async function ProductPage({ params }: Props) {
             {p.ratingCount > 0 && <a href="#reviews" className="hover:underline"><Rating value={p.ratingAvg} total={p.ratingCount} /></a>}
           </div>
           <BuyBox
-            product={{ id: p.id, name: p.name, slug: p.slug, sku: p.sku, price: p.price, was: p.compareAtPrice, dealPrice: p.deal?.price ?? null, stock: p.stock, lowStockAt: p.lowStockAt, minQty: p.minQty, unit: p.unit }}
+            product={{ id: p.id, name: p.name, slug: p.slug, image: p.images[0] ?? null, sku: p.sku, price: p.price, was: p.compareAtPrice, dealPrice: p.deal?.price ?? null, stock: p.stock, lowStockAt: p.lowStockAt, minQty: p.minQty, unit: p.unit }}
             variants={p.variants.map(({ id, name, sku, price, stock }) => ({ id, name, sku, price, stock }))} tiers={p.tiers.map(({ minQty, price }) => ({ minQty, price }))} saved={saved > 0} signedIn={Boolean(user)}
           />
           <dl className="mt-8 divide-y divide-line border-y border-line [&>div]:grid [&>div]:gap-x-6 [&>div]:py-3 sm:[&>div]:grid-cols-[8rem_1fr] [&_dt]:font-semibold [&_dt]:text-ink">

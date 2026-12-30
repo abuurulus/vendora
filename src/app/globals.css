@@ -22,7 +22,8 @@
 }
 
 @layer base {
-  html { color: var(--color-text); background: #fff; -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
+  html { color: var(--color-text); background: #fff; -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--bar) + 1rem); --bar: 3.75rem; --gutter: clamp(1rem, 3vw, 2rem); }
+  @media (min-width: 48rem) { html { --bar: 4.75rem; } }
   body { font-size: 1rem; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; }
   h1, h2, h3, .cond { font-stretch: 82%; color: var(--color-ink); text-wrap: balance; }
   h1 { font-size: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem); line-height: 1.05; font-weight: 750; }
@@ -38,7 +39,7 @@
 }
 
 @layer components {
-  .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: clamp(1rem, 3vw, 2rem); }
+  .wrap { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: var(--gutter); }
   .link { color: var(--color-link); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   .link:hover { text-decoration-thickness: 2px; }
   .nums { font-variant-numeric: tabular-nums; }
@@ -54,6 +55,7 @@
   .btn-line:hover:not(:disabled) { background: var(--color-panel); }
   .btn-bad { background: #fff; color: var(--color-bad); border-color: var(--color-bad); }
   .btn-bad:hover:not(:disabled) { background: #fdf1f1; }
+  .btn-lg { min-height: 3.25rem; padding-inline: 1.6rem; font-size: 1.125rem; }
   .btn-sm { min-height: 2.125rem; padding: 0.2rem 0.75rem; font-size: 0.9375rem; }
 
   .input { width: 100%; min-height: 2.75rem; padding: 0.45rem 0.75rem; border: 1px solid var(--color-edge); border-radius: var(--radius-control); background: #fff; color: #000; }
@@ -84,6 +86,7 @@
   .overflow-x-auto { position: relative; }
 
   .photo { background: var(--color-panel); }
+  .scene { position: relative; display: block; overflow: hidden; background: var(--color-panel); }
   .photo img { mix-blend-mode: multiply; }
   .notice { padding: 0.75rem 1rem; border: 1px solid var(--color-line); border-left: 6px solid #000; background: #fff; }
   .notice-good { border-left-color: var(--color-good); }
@@ -93,18 +96,168 @@
   dialog.sheet { margin: auto; width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; border: 2px solid #000; background: #fff; color: inherit; overflow: auto; text-align: left; white-space: normal; }
   dialog.sheet::backdrop { background: rgb(0 0 0 / 0.55); }
 
-  /* The parts cabinet on the home page: a dark frame full of labelled drawers that slide out when you reach for one. */
-  .cabinet { display: grid; gap: 6px; padding: 6px; background: #1c1c1c; }
-  .drawer { display: flex; flex-direction: column; background: #eceeee; border-bottom: 5px solid #cfd2d3; transition: transform 0.16s ease-out, border-bottom-width 0.16s ease-out; }
-  .drawer:hover, .drawer:focus-visible { transform: translateY(-5px); border-bottom-width: 10px; z-index: 1; }
-  .drawer-plate { margin: 0 0.6rem 0.6rem; padding: 0.35rem 0.6rem 0.4rem; background: #fff; border: 1px solid #000; }
-  .drawer-pull { width: 3.25rem; height: 0.5rem; margin: 0 auto; background: #1c1c1c; border-radius: 0 0 4px 4px; }
+  .panel { width: min(27rem, 100vw); height: 100dvh; max-width: none; max-height: none; border: 0; background: #fff; color: var(--color-text); transition: translate 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), overlay 0.28s allow-discrete, display 0.28s allow-discrete; }
+  .panel-left { margin: 0 auto 0 0; translate: -100% 0; }
+  .panel-right { margin: 0 0 0 auto; translate: 100% 0; }
+  .panel[open] { translate: 0; }
+  .panel::backdrop { background: rgb(0 0 0 / 0.55); }
+  @starting-style { .panel-left[open] { translate: -100% 0; } .panel-right[open] { translate: 100% 0; } }
+
+  /* On phones the row with the name scrolls away. The row with the menu, the search box and the cart stays. */
+  .site-header { position: sticky; top: -3.25rem; z-index: 40; background: var(--brand); color: var(--on-brand); view-transition-name: site-header; }
+  .site-bar { display: grid; grid-template: 3.25rem 3.75rem / auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.625rem; }
+  .site-name { grid-area: 1 / 1 / 2 / 3; justify-self: start; font-size: clamp(1.125rem, calc(26rem / var(--letters)), 2rem); line-height: 1; white-space: nowrap; font-weight: 800; font-stretch: 78%; letter-spacing: -0.025em; }
+  .site-account { grid-area: 1 / 2 / 2 / 4; justify-self: end; display: flex; align-items: center; gap: 1rem; padding-left: 0.5rem; background: var(--brand); font-weight: 600; }
+  .cart-count { min-width: 1.4rem; padding-inline: 0.35rem; border-radius: 2px; background: #fff; color: #000; animation: pop 0.35s; }
+  @media (min-width: 48rem) {
+    .site-header { top: 0; }
+    .site-bar { grid-template: var(--bar) / auto auto minmax(0, 1fr) auto auto; column-gap: 1.25rem; }
+    .site-name, .site-account { grid-area: auto; }
+  }
+  @media (min-width: 80rem) { .site-name { font-size: min(calc(40rem / var(--letters)), 2rem); } }
+
+  /* The big pictures at the top of the home page. The scrim keeps the text readable on any photo the owner uploads. */
+  .hero-slides { display: grid; overflow: hidden; background: #000; touch-action: pan-y pinch-zoom; }
+  .hero-slide { --scrim: 255 255 255; grid-area: 1 / 1; position: relative; display: grid; min-height: 35rem; background: #fff; color: #000; visibility: hidden; }
+  .hero-slide[data-tone="light"] { --scrim: 0 0 0; background: #000; color: #fff; }
+  .hero-slide[data-state="was"] { visibility: visible; }
+  .hero-slide[data-state="on"] { visibility: visible; z-index: 1; }
+  .hero-photo { position: absolute; inset: 0 0 38%; overflow: hidden; }
+  .hero-photo img { object-fit: cover; object-position: 88% 30%; }
+  .hero-slide[data-align="right"] .hero-photo img { object-position: 22% 30%; }
+  .hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(var(--scrim)), rgb(var(--scrim) / 0) 40%); }
+  .hero-copy { position: relative; align-self: end; padding-block: 1.5rem 2rem; }
+  .hero-title { max-width: 11ch; overflow: clip; padding-bottom: 0.1em; font-size: clamp(3.25rem, 1.4rem + 6.4vw, 6.75rem); line-height: 0.92; font-weight: 800; font-stretch: 78%; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero-title > span { display: block; }
+  .hero-more { display: grid; justify-items: start; gap: 1.25rem; margin-top: 0.75rem; font-size: 1.1875rem; }
+  .hero-tabs { display: flex; align-items: center; gap: 0.75rem; }
+  .hero-tab { flex: 1; padding-block: 1.1rem; font-stretch: 82%; font-weight: 600; text-align: left; color: var(--color-muted); }
+  .hero-tab:is(:hover, [aria-current="true"]) { color: #000; }
+  .hero-track { display: block; height: 3px; background: var(--color-line); }
+  .hero-tab .hero-track + span { display: block; margin-top: 0.55rem; }
+  .hero-fill { display: block; height: 100%; background: #000; transform-origin: left; animation: fill 7s linear both; }
+  .hero[data-paused] .hero-fill, .hero:has(.hero-slides :focus-visible) .hero-fill { animation-play-state: paused; }
+  .hero-slide:is([data-state="on"], [data-state="was"]) .hero-photo img { animation: settle 8s cubic-bezier(0.1, 0.6, 0.3, 1) both; }
+  .hero-slide[data-state="on"] .hero-title > span { animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+  .hero-slide[data-state="on"] .hero-more { animation: appear 0.5s 0.45s both; }
+  .hero[data-moved] .hero-slide[data-state="on"] { animation: wipe-left 0.85s cubic-bezier(0.7, 0, 0.2, 1); }
+  .hero[data-back] .hero-slide[data-state="on"] { animation-name: wipe-right; }
+  @media (min-width: 48rem) {
+    .hero-slide { min-height: clamp(29rem, 41vw, 43rem); }
+    .hero-photo { inset: 0; }
+    .hero-photo::after { background: linear-gradient(90deg, rgb(var(--scrim) / 0.78), rgb(var(--scrim) / 0.6) 34%, rgb(var(--scrim) / 0) 62%); }
+    .hero-slide[data-align="right"] .hero-photo::after { transform: scaleX(-1); }
+    .hero-copy { align-self: center; padding-block: 3rem; }
+    .hero-slide[data-align="right"] .hero-copy > div { width: min(42%, 27rem); margin-left: auto; }
+    .hero-more { margin-top: 1.25rem; font-size: 1.375rem; }
+  }
+
+  .big { font-size: clamp(1.875rem, 1.35rem + 2vw, 2.875rem); line-height: 1; font-weight: 800; font-stretch: 78%; letter-spacing: -0.01em; }
+
+  .shelf { display: grid; grid-auto-flow: column; grid-auto-columns: 8.25rem; gap: 1rem; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter)); padding: 4px var(--gutter); }
+  @media (min-width: 64rem) { .shelf { grid-auto-columns: minmax(0, 1fr); overflow: visible; margin-inline: 0; padding-inline: 0; } }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 2rem; margin-top: 2.25rem; border-top: 2px solid #000; }
+  .facts li { display: grid; padding-block: 0.8rem; border-bottom: 1px solid var(--color-line); }
+  .facts strong { color: #000; }
+
+  .countdown { display: flex; gap: 0.5rem; margin-top: 1.25rem; }
+  .countdown > span { display: grid; justify-items: center; gap: 0.2rem; font-size: 0.9375rem; }
+  .countdown-box { display: grid; place-items: center; width: 3.25rem; height: 3.5rem; overflow: hidden; background: #000; color: #fff; font-size: 2.125rem; line-height: 1; font-stretch: 78%; font-variant-numeric: tabular-nums; }
+  .countdown-box b { font-weight: 800; animation: tick 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  .rail { --show: 1.55; --gap: 1rem; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--show) - 1) * var(--gap)) / var(--show)); gap: var(--gap); margin: -4px; padding: 4px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .rail > li { display: grid; scroll-snap-align: start; scroll-margin-left: 4px; }
+  @media (min-width: 40rem) { .rail { --show: 2.4; --gap: 1.5rem; } }
+  @media (min-width: 64rem) { .rail { --show: 4; } .rail-short .rail { --show: 3; } }
+
+  .card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+  .tiles { display: grid; gap: 1rem; }
+  .tile { position: relative; display: block; min-height: 19rem; overflow: hidden; }
+  .tile > .scene { position: absolute; inset: 0; }
+  .tile-plate { position: absolute; bottom: 0; left: 0; max-width: min(24rem, 90%); padding: 1.1rem 1.4rem 1.2rem; background: #fff; }
+  @media (min-width: 64rem) {
+    .tiles { grid-template: repeat(2, 18rem) / 1.55fr 1fr; gap: 1.5rem; }
+    .tile:first-child, .tiles[data-count="2"] .tile { grid-row: span 2; }
+    .tiles[data-count="1"] .tile { grid-column: span 2; }
+  }
+  .card .photo, .shelf .photo, .tile-plain .scene { overflow: hidden; }
+  :is(.card, .shelf, .tile, .tile-plain) img { transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @media (hover: hover) { :is(.card, .shelf li, .tile, .tile-plain):hover img { transform: scale(1.05); } }
+
+  /* The parts list. While you scroll, the photo of the loose parts is wiped away and the finished thing appears.
+     Browsers without scroll animations, and people who switched motion off, see the finished thing at once. */
+  .kit { background: var(--color-panel); timeline-scope: --kit; }
+  .kit-photos { position: relative; aspect-ratio: 4 / 3; container-type: size; overflow: hidden; view-timeline: --kit block; }
+  .kit-fit { position: absolute; top: 50%; left: 50%; width: max(100cqw, 150cqh); aspect-ratio: 3 / 2; translate: -50% -50%; }
+  .kit-done { position: absolute; inset: 0; }
+  .kit-edge { position: absolute; inset-block: 0; left: 0; display: none; width: 5px; background: var(--brand); }
+  .kit-spot { position: absolute; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 2px solid #fff; border-radius: 50%; background: #000; translate: -50% -50%; }
+  .kit-spot::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--brand); }
+  .kit-spot:is(:hover, :focus-visible) { z-index: 1; }
+  .kit-label { position: absolute; top: 50%; left: calc(100% + 0.4rem); padding: 0.25rem 0.6rem; border: 1px solid #000; background: #fff; color: #000; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; translate: 0 -50%; }
+  .kit-label b { margin-left: 0.5rem; }
+  .kit-spot[data-flip] .kit-label { right: calc(100% + 0.4rem); left: auto; }
+  .kit-list { padding: 1.75rem var(--gutter) 2.25rem; }
+  .kit-list .big { max-width: 16ch; font-size: clamp(1.875rem, 1.35rem + 1.6vw, 2.5rem); }
+  .kit-line { position: relative; display: flex; align-items: center; gap: 0.85rem; padding: 0.35rem 0 0.35rem 1rem; }
+  .kit-line::before { content: ""; position: absolute; inset-block: 0; left: 0; width: 4px; background: var(--brand); }
+  @media (max-width: 47.99rem) { .kit-label { opacity: 0; pointer-events: none; } .kit-spot:is(:hover, :focus-visible) .kit-label { opacity: 1; } }
+  @media (min-width: 64rem) {
+    .kit-stage { display: grid; grid-template-columns: 1.6fr 1fr; }
+    .kit-photos { aspect-ratio: auto; }
+    .kit-list { align-self: center; max-width: 34rem; padding-block: 1.25rem; padding-inline: 2.5rem var(--gutter); }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .kit-done { animation: wipe-left linear both; }
+      .kit-edge { display: block; animation: sweep linear both; }
+      .kit-done, .kit-edge { animation-timeline: --kit; animation-range: cover 28% cover 60%; }
+      /* Where the screen is tall enough, the scene stays in place while the photo changes. */
+      @media (min-width: 64rem) and (min-height: 43rem) {
+        .kit-done, .kit-edge { animation-range: contain 8% contain 78%; }
+        .kit { height: 240vh; view-timeline: --kit block; }
+        .kit-photos { view-timeline: none; }
+        .kit-stage { --tall: min(100vh - var(--bar), max(46vw, 38rem)); position: sticky; top: calc(50vh + var(--bar) / 2 - var(--tall) / 2); height: var(--tall); }
+        .kit-list { max-height: 100%; overflow-y: auto; }
+        .kit-line::before { transform-origin: top; animation: grow linear both; animation-timeline: --kit; animation-range: contain calc(10% + var(--at) * 65%) contain calc(23% + var(--at) * 65%); }
+      }
+    }
+  }
+
+  /* The product photo grows under the pointer. */
+  .zoom { cursor: zoom-in; overflow: hidden; }
+  .zoom img { transition: transform 0.25s; transform-origin: var(--x, 50%) var(--y, 50%); }
+  @media (hover: hover) { .zoom:hover img { transform: scale(2.2); } }
+
+  /* Price and button, for when the real ones have scrolled off the screen. */
+  .buy-bar { position: fixed; inset: auto 0 0; z-index: 30; border-top: 2px solid #000; background: #fff; translate: 0 100%; visibility: hidden; transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.25s; }
+  .buy-bar[data-on="true"] { translate: 0; visibility: visible; }
+  body:has(.buy-bar[data-on="true"]) footer { padding-bottom: 5rem; }
 
   .prose > * + * { margin-top: 0.9rem; }
   .prose h2 { margin-top: 1.75rem; }
   .prose ul { list-style: square; padding-left: 1.2rem; }
   .prose li + li { margin-top: 0.3rem; }
 }
+
+@keyframes pop { 50% { transform: scale(1.35); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes settle { from { transform: scale(1.09); } }
+@keyframes rise { from { transform: translateY(105%); } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes tick { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes wipe-left { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes wipe-right { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes sweep { from { transform: translateX(100cqw); } to { transform: translateX(-5px); } }
+@keyframes grow { from { transform: scaleY(0); } }
+
+/* The product photo travels from the list to the product page. The header stays where it is. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.morph) { animation-duration: 0.4s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 @media print {
   .no-print { display: none !important; }

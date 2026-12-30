@@ -14,7 +14,7 @@ export async function saveImage(file: File, ownerId: string): Promise<{ url: str
   const input = Buffer.from(await file.arrayBuffer())
   let output
   try {
-    output = await sharp(input, { limitInputPixels: 50_000_000 }).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true })
+    output = await sharp(input, { limitInputPixels: 50_000_000 }).rotate().resize(2000, 2000, { fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true })
   } catch {
     throw new UserError("That file is not a photo we can read. Use a JPG, PNG or WebP.")
   }

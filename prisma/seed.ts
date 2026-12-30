@@ -201,8 +201,13 @@ async function main() {
   // Content
   await db.banner.createMany({
     data: [
-      { title: "A first 3D printer that levels itself", body: "The Ender-3 V3 SE is ready to print about twenty minutes after you open the box.", image: "/demo/ender3.webp", href: "/product/creality-ender-3-v3-se", cta: "See the printer", placement: "HOME_MAIN", position: 1 },
-      { title: "Labels for your parcels", body: "100 x 150 mm rolls, the size couriers use.", image: "/demo/shipping-label.webp", href: "/category/labels", cta: "See label rolls", placement: "HOME_SIDE", position: 1 },
+      { placement: "HOME_HERO", position: 1, title: "Parts for your next build", body: "Boards, sensors, motors and the small parts in between.", cta: "Shop boards and kits", href: "/category/boards", image: "/photos/parts.webp" },
+      { placement: "HOME_HERO", position: 2, title: "Print it at home", body: "3D printers, printing pens and filament.", cta: "Shop 3D printing", href: "/category/printing", image: "/photos/printing.webp", tone: "light", align: "right" },
+      { placement: "HOME_HERO", position: 3, title: "See it from above", body: "DJI Mini drones and spare batteries.", cta: "Shop drones", href: "/category/drones", image: "/photos/drone.webp" },
+      { placement: "HOME_TILE", position: 1, title: "Speed cubes", body: "From 2x2 to 4x4, pyraminx and timers.", cta: "See cubes", href: "/category/cubes", image: "/photos/cube.webp" },
+      { placement: "HOME_TILE", position: 2, title: "Labels for your parcels", body: "100 x 150 mm rolls, the size couriers use.", cta: "See label rolls", href: "/category/labels", image: "/photos/parcels.webp" },
+      { placement: "HOME_TILE", position: 3, title: "Tools for the bench", body: "Wire strippers, multimeters and soldering stations.", cta: "See tools", href: "/category/tools", image: "/photos/tools.webp" },
+      { placement: "HOME_KIT", position: 1, title: "A robot that sees where it is going", body: "The main parts for a robot like this one. You also need batteries, an edge connector for the micro:bit and a base, for example from plywood or a 3D printer.", cta: "All motors and wheels", href: "/category/motors", image: "/photos/parts-all.webp", imageAfter: "/photos/robot.webp", products: "MBIT-V2 @64,16\nHCSR04 @15,36\nTT-WHEEL x2 @86,70\nL298N\nJUMP-65 @52,50" },
     ],
   })
   await db.page.createMany({ data: pages.map((p, position) => ({ ...p, position })) })

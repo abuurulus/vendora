@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { db } from "@/server/db"
 import { cancelOrder, expireUnpaidOrders, moveShipment, orderKey, orderKeyValid, placeOrder, resolveReturn, settleCharge } from "@/server/orders"
 import { startPayment } from "@/server/payments"
+import { getSettings } from "@/server/settings"
 import { contact, makeCart, makeProduct, makeSeller, makeUser, shopDefaults, stockOf, unique } from "./helpers"
 
 const staff = { name: "Tester" }
@@ -49,6 +50,18 @@ describe("placing an order", () => {
     await expect(placeOrder({ ...contact, method: "BKASH" }, null, await makeCart([{ productId: p.id, qty: 1 }]))).rejects.toThrow(/payment method/)
     await expect(placeOrder({ ...contact, district: "Sylhet", method: "COD" }, null, await makeCart([{ productId: p.id, qty: 1 }]))).rejects.toThrow(/do not deliver/)
     expect(await stockOf(p.id)).toBe(10)
+  })
+
+  it("needs an account, unless the owner allows orders without one", async () => {
+    expect((await getSettings()).checkout.guestCheckout).toBe(true) // set by the test helpers
+    await db.setting.deleteMany({ where: { key: "checkout" } })
+    const p = await makeProduct(), cartId = await makeCart([{ productId: p.id, qty: 1 }])
+    try {
+      expect((await getSettings()).checkout.guestCheckout).toBe(false)
+      await expect(placeOrder({ ...contact, method: "COD" }, null, cartId)).rejects.toThrow("Sign in to place an order")
+      expect(await stockOf(p.id)).toBe(10)
+      expect(await placeOrder({ ...contact, method: "COD" }, await makeUser(), cartId)).toMatchObject({ status: "PENDING" })
+    } finally { await shopDefaults() }
   })
 
   it("asks for an option when the product has options, and takes that option's stock", async () => {

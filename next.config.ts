@@ -22,8 +22,8 @@ const config: NextConfig = {
   logging: { serverFunctions: false },
   images: {
     formats: ["image/webp"],
-    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/media/**" }],
-    deviceSizes: [360, 640, 828, 1200],
+    localPatterns: [{ pathname: "/demo/**" }, { pathname: "/photos/**" }, { pathname: "/media/**" }],
+    deviceSizes: [360, 640, 828, 1200, 1920],
     imageSizes: [64, 96, 160, 240, 320],
   },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },

@@ -16,7 +16,7 @@ export function SignIn({ next, codes, google }: { next?: string; codes: boolean;
         <ActionForm key="password" action={loginAction} extra={{ next }} className="space-y-4">
           <Field {...loginField} />
           <Field name="password" label="Password" type="password" required autoComplete="current-password" />
-          <div className="flex flex-wrap items-center justify-between gap-3"><Submit busy="Signing in">Sign in</Submit>{codes && <Link href="/forgot" className="link">Forgot your password?</Link>}</div>
+          <Submit className="btn-buy btn-lg w-full" busy="Signing in">Sign in</Submit>
         </ActionForm>
       ) : sentTo ? (
         <ActionForm key="code" action={codeLoginAction} extra={{ login: sentTo, next }} className="space-y-4">
@@ -25,7 +25,12 @@ export function SignIn({ next, codes, google }: { next?: string; codes: boolean;
           <div className="flex items-center gap-4"><Submit busy="Checking">Sign in</Submit><button type="button" className="link" onClick={() => setSentTo("")}>Use another address</button></div>
         </ActionForm>
       ) : <SendCode purpose="LOGIN" onSent={setSentTo} />}
-      {codes && <button type="button" className="link mt-5 block" onClick={() => { setMode(mode === "password" ? "code" : "password"); setSentTo("") }}>{mode === "password" ? "Send me a code instead" : "Use my password instead"}</button>}
+      {codes && (
+        <div className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-2">
+          <button type="button" className="link" onClick={() => { setMode(mode === "password" ? "code" : "password"); setSentTo("") }}>{mode === "password" ? "Send me a code instead" : "Use my password instead"}</button>
+          {mode === "password" && <Link href="/forgot" className="link">Forgot your password?</Link>}
+        </div>
+      )}
       {google && <a href={`/api/auth/google?next=${encodeURIComponent(next ?? "")}`} className="btn btn-line mt-5 w-full">Continue with Google</a>}
     </>
   )
@@ -62,7 +67,7 @@ export function Register({ next, referral }: { next?: string; referral?: string 
       <Field name="password" label="Password" type="password" required autoComplete="new-password" hint="At least 10 characters." />
       <Check name="marketingOptIn" label="Tell me about offers and new stock" />
       <CodeField />
-      <Submit busy="Creating your account">Create account</Submit>
+      <Submit className="btn-buy btn-lg w-full" busy="Creating your account">Create account</Submit>
     </ActionForm>
   )
 }

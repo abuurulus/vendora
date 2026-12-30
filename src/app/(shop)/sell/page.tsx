@@ -5,12 +5,16 @@ import { ActionForm, Field, Submit } from "@/components/form"
 import { DISTRICTS } from "@/lib/constants"
 import { money, percent, showPhone } from "@/lib/format"
 import { currentUser } from "@/server/auth"
+import { db } from "@/server/db"
 import { getSettings } from "@/server/settings"
 import { applyToSell } from "../account-actions"
 
 export const metadata: Metadata = { title: "Sell with us", description: "Sell your parts, tools or kits in our shop." }
 export default async function SellPage() {
-  const [user, { sellers, shop }] = await Promise.all([currentUser(), getSettings()])
+  const [user, { sellers, shop }, ownRates] = await Promise.all([
+    currentUser(), getSettings(),
+    db.category.findMany({ where: { isActive: true, commissionBps: { not: null } }, orderBy: { position: "asc" }, select: { id: true, name: true, commissionBps: true } }),
+  ])
   if (user?.seller?.status === "ACTIVE") redirect("/seller")
   return (
     <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_1.2fr]">
@@ -19,6 +23,7 @@ export default async function SellPage() {
         <p className="mt-3 max-w-[50ch]">You keep the stock and pack the orders. We bring the customers, take the payment and pay you out.</p>
         <dl className="mt-6 divide-y divide-line border-y border-line [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:py-3 [&_dd]:text-right [&_dd]:font-semibold [&_dd]:text-ink">
           <div><dt>Commission on each sale</dt><dd className="nums">{percent(sellers.commissionBps)}</dd></div>
+          {ownRates.map((c) => <div key={c.id}><dt>In {c.name}</dt><dd className="nums">{percent(c.commissionBps!)}</dd></div>)}
           <div><dt>Monthly fee</dt><dd>None</dd></div>
           <div><dt>You earn when</dt><dd>the parcel is delivered</dd></div>
           <div><dt>Smallest payout</dt><dd className="nums">{money(sellers.minPayout)}</dd></div>

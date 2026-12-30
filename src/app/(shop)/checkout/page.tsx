@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Checkout", robots: { index: false } 
 export default async function CheckoutPage() {
   const [cart, user, s] = await Promise.all([getCart(), currentUser(), getSettings()])
   if (!cart?.lines.length || cart.blocked || cart.subtotal < s.checkout.minOrder) redirect("/cart")
-  if (!user && !s.checkout.guestCheckout) redirect("/login?next=/checkout")
+  if (!user && !s.checkout.guestCheckout) redirect("/register?next=/checkout")
   const [addresses, pickups, terms] = await Promise.all([
     user ? db.address.findMany({ where: { userId: user.id }, orderBy: { isDefault: "desc" } }) : [],
     db.pickupPoint.findMany({ where: { isActive: true } }), db.page.count({ where: { slug: "terms", isPublished: true } }),

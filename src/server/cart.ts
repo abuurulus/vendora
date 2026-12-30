@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import type { Prisma } from "@prisma/client"
 import { couponDiscount, couponProblem, unitPrice } from "@/lib/pricing"
 import { cookieOptions, currentUser } from "./auth"
-import { liveDeal } from "./catalog"
+import { kitItems, liveDeal } from "./catalog"
 import { randomToken, sha256 } from "./crypto"
 import { db, type Tx } from "./db"
 import { UserError } from "./errors"
@@ -63,21 +63,22 @@ export async function ensureCart(): Promise<string> {
   return cart.id
 }
 
-/** After sign-in: moves what the visitor picked as a guest into their own cart. */
+/** After sign-in: moves what the visitor picked as a guest into their own cart. What they just saw counts, not the older quantity or code. */
 export async function adoptGuestCart(userId: string): Promise<void> {
   const token = (await cookies()).get(COOKIE)?.value
   const guest = token ? await db.cart.findUnique({ where: { tokenHash: sha256(token) }, include: { items: true } }) : null
   if (!guest || guest.userId) return
-  const own = await db.cart.findUnique({ where: { userId }, include: { items: true } })
+  const own = await db.cart.findUnique({ where: { userId }, select: { id: true } })
   if (!own) {
     await db.cart.update({ where: { id: guest.id }, data: { userId } })
     return
   }
   await db.$transaction(async (tx) => {
-    for (const item of guest.items) {
-      if (own.items.some((i) => i.productId === item.productId && i.variantId === item.variantId)) continue
-      await tx.cartItem.create({ data: { cartId: own.id, productId: item.productId, variantId: item.variantId, qty: item.qty } })
+    for (const { productId, variantId, qty } of guest.items) {
+      const line = { cartId: own.id, productId, variantId }
+      await tx.cartItem.upsert({ where: { cartId_productId_variantId: line }, create: { ...line, qty }, update: { qty } })
     }
+    if (guest.couponCode) await tx.cart.update({ where: { id: own.id }, data: { couponCode: guest.couponCode } })
     await tx.cart.delete({ where: { id: guest.id } })
   })
 }
@@ -123,6 +124,19 @@ export async function setCartItem(cartId: string, productId: string, variantId: 
   if (wanted > line.available) throw new UserError(`Only ${line.available} in stock${current ? `, and you already have ${current.qty} in your cart` : ""}.`)
   if (line.problem) throw new UserError("This product is no longer available.")
   await db.cartItem.upsert({ where, create: { cartId, productId, variantId, qty: wanted }, update: { qty: wanted } })
+}
+
+/** Puts a parts list in the cart. What the page shows as sold out is skipped, and a part that runs short does not hold back the others. */
+export async function addKitToCart(cartId: string, products: string): Promise<void> {
+  const parts = (await kitItems(products)).filter((p) => p.stock >= p.qty), short: string[] = []
+  for (const p of parts) {
+    try { await setCartItem(cartId, p.id, "", p.qty, "add") } catch (e) {
+      if (!(e instanceof UserError)) throw e
+      short.push(p.name)
+    }
+  }
+  if (short.length === parts.length) throw new UserError("There is not enough stock of these parts at the moment.")
+  if (short.length) throw new UserError(`There is not enough stock of ${short.join(" and ")}. The other parts are in your cart.`)
 }
 
 export async function shippingFor(district: string, goods: number, client: Tx = db) {

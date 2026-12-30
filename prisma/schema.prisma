@@ -607,17 +607,21 @@ model PickupPoint {
 // ── Content ──────────────────────────────────────────────────────────
 
 model Banner {
-  id        String    @id @default(cuid())
-  title     String
-  body      String    @default("")
-  image     String?
-  href      String    @default("/")
-  cta       String    @default("")
-  placement String    @default("HOME_MAIN") // HOME_MAIN | HOME_SIDE
-  position  Int       @default(0)
-  isActive  Boolean   @default(true)
-  startsAt  DateTime?
-  endsAt    DateTime?
+  id         String    @id @default(cuid())
+  title      String
+  body       String    @default("")
+  image      String?
+  imageAfter String? // parts list only: the finished thing
+  products   String    @default("") // parts list only, one per line, see src/lib/kit.ts
+  href       String    @default("/")
+  cta        String    @default("")
+  placement  String    @default("HOME_HERO") // HOME_HERO | HOME_TILE | HOME_KIT
+  tone       String    @default("dark") // colour of the text on the photo: dark | light
+  align      String    @default("left") // side of the photo the text is on: left | right
+  position   Int       @default(0)
+  isActive   Boolean   @default(true)
+  startsAt   DateTime?
+  endsAt     DateTime?
 }
 
 model Page {

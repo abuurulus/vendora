@@ -21,6 +21,7 @@ import { GET as live } from "@/app/api/live/[...channel]/route"
 import { saveMyProduct } from "@/app/seller/actions"
 import type { Permission } from "@/lib/constants"
 import { normalizePhone } from "@/lib/format"
+import { adoptGuestCart } from "@/server/cart"
 import { hashPassword, randomToken, sha256 } from "@/server/crypto"
 import { db } from "@/server/db"
 import { publish } from "@/server/events"
@@ -53,6 +54,21 @@ beforeEach(async () => {
   web.codes.length = 0
   web.ip = unique("ip")
   await sendCodes(false, false)
+})
+
+describe("signing in at checkout", () => {
+  it("keeps the order the visitor just saw, and what was already in the account's cart", async () => {
+    const [user, same, older, picked] = await Promise.all([makeUser(), makeProduct(), makeProduct(), makeProduct()])
+    const token = randomToken()
+    await db.cart.create({ data: { tokenHash: unique("cart"), userId: user.id, items: { create: [{ productId: same.id, qty: 1 }, { productId: older.id, qty: 2 }] } } })
+    await db.cart.create({ data: { tokenHash: sha256(token), couponCode: "TENOFF", items: { create: [{ productId: same.id, qty: 5 }, { productId: picked.id, qty: 1 }] } } })
+    web.jar.set("vendora_cart", token)
+    await adoptGuestCart(user.id)
+    const cart = await db.cart.findUniqueOrThrow({ where: { userId: user.id }, include: { items: true } })
+    expect(Object.fromEntries(cart.items.map((i) => [i.productId, i.qty]))).toEqual({ [same.id]: 5, [older.id]: 2, [picked.id]: 1 })
+    expect(cart.couponCode).toBe("TENOFF")
+    expect(await db.cart.count({ where: { tokenHash: sha256(token) } })).toBe(0)
+  })
 })
 
 describe("staff who may change shop settings", () => {

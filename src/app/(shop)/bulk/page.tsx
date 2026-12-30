@@ -1,13 +1,16 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Photo } from "@/components/product-card"
+import { Photo } from "@/components/photo"
 import { money } from "@/lib/format"
-import { visible } from "@/server/catalog"
+import { unitPrice } from "@/lib/pricing"
+import { liveDeal, plainPriced, visible } from "@/server/catalog"
 import { db } from "@/server/db"
 
 export const metadata: Metadata = { title: "Bulk prices", description: "Prices for larger quantities, printed on the page." }
 export default async function BulkPage() {
-  const products = await db.product.findMany({ where: { AND: [visible, { tiers: { some: {} } }] }, orderBy: [{ category: { position: "asc" } }, { name: "asc" }], include: { tiers: { orderBy: { minQty: "asc" } }, category: true } })
+  const found = await db.product.findMany({ where: { AND: [visible, { tiers: { some: {} }, ...plainPriced }] }, orderBy: [{ category: { position: "asc" } }, { name: "asc" }], include: { tiers: { orderBy: { minQty: "asc" } }, dealItems: liveDeal(), category: true } })
+  // While an offer runs, one piece can be cheaper than the price for many.
+  const products = found.map((p) => ({ ...p, one: unitPrice({ price: p.price, dealPrice: p.dealItems[0]?.price }, 1) })).map((p) => ({ ...p, tiers: p.tiers.filter((t) => t.price < p.one) })).filter((p) => p.tiers.length)
   const groups = Map.groupBy(products, (p) => p.category.name)
   return (
     <div className="wrap pt-8">
@@ -22,7 +25,7 @@ export default async function BulkPage() {
               {items.map((p) => (
                 <tr key={p.id}>
                   <td><Link href={`/product/${p.slug}`} className="flex items-center gap-3 font-semibold text-ink hover:underline"><Photo src={p.image} sizes="48px" className="hidden size-11 shrink-0 sm:block" />{p.name}</Link></td>
-                  <td className="num">{money(p.price)}</td>
+                  <td className="num">{money(p.one)}</td>
                   <td><ul className="nums flex flex-wrap gap-x-6">{p.tiers.map((t) => <li key={t.id} className="whitespace-nowrap">{t.minQty} or more <strong className="text-ink">{money(t.price)}</strong></li>)}</ul></td>
                 </tr>
               ))}

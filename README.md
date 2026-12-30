@@ -2,7 +2,7 @@
 
 An online shop for Bangladesh where you sell your own stock and, if you want, let other sellers sell next to you.
 
-- **The shop:** search, filters, options, bulk prices, offers, discount codes, cart, checkout without an account, live order tracking, returns, reviews, questions, wishlist, store credit, refer a friend, guides
+- **The shop:** search, filters, options, bulk prices, offers, discount codes, cart, account before checkout (or orders without one, if you allow it), live order tracking, returns, reviews, questions, wishlist, store credit, refer a friend, guides, a home page whose pictures you change yourself
 - **Admin** (`/admin`): orders by parcel, counter sales with barcode scanning, returns, payments, riders and their cash, products, CSV import and export, stock ledger with a buying list, customers, inbox, offers, email and SMS, sellers and payouts, reports, staff roles, activity log, settings
 - **Sellers** (`/seller`): their products, stock, orders, questions, balance and payouts
 - **Riders** (`/rider`): deliveries and the cash to collect, made for a phone
@@ -53,7 +53,7 @@ Caddy gets the HTTPS certificate by itself.
 
 **Without Docker.** Run `npm ci`, `npm run setup` and `npm run build`, then keep `npm start` running with systemd or pm2, behind Caddy or nginx. The proxy must set `X-Forwarded-For`, because sign-in limits count per address.
 
-**To update:** pull the new version, then `npm ci`, `npm run db:migrate`, `npm run build` and restart. With Docker, `docker compose up -d --build` does all of it.
+**To update:** pull the new version, then `npm ci`, `npm run db:migrate`, `npm run build` and restart. With Docker, `docker compose up -d --build` does all of it. Customers now need an account before they can order. To keep taking orders without one, switch that on under Admin, Settings, Checkout.
 
 ## Backups
 

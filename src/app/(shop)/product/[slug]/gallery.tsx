@@ -1,15 +1,26 @@
 "use client"
 
 import Image from "next/image"
-import { useState } from "react"
+import { useState, ViewTransition } from "react"
 import { cx } from "@/lib/format"
 
-export function Gallery({ images, name }: { images: string[]; name: string }) {
+export function Gallery({ id, images, name }: { id: string; images: string[]; name: string }) {
   const [at, setAt] = useState(0)
   if (!images.length) return <div className="photo grid aspect-square place-items-center text-muted">No photo yet</div>
   return (
-    <div>
-      <div className="photo relative aspect-square"><Image key={images[at]} src={images[at]} alt={name} fill preload sizes="(min-width: 1024px) 560px, 94vw" className="object-contain p-[6%]" /></div>
+    <div className="lg:sticky lg:top-[calc(var(--bar)+1.5rem)] lg:self-start">
+      <ViewTransition name={`photo-${id}`} share="morph" default="none">
+        <div
+          className="photo zoom relative aspect-square"
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect()
+            e.currentTarget.style.setProperty("--x", `${((e.clientX - box.left) / box.width) * 100}%`)
+            e.currentTarget.style.setProperty("--y", `${((e.clientY - box.top) / box.height) * 100}%`)
+          }}
+        >
+          <Image key={images[at]} src={images[at]} alt={name} fill preload sizes="(min-width: 1024px) 700px, 100vw" className="object-contain p-[6%]" />
+        </div>
+      </ViewTransition>
       {images.length > 1 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {images.map((src, i) => (
